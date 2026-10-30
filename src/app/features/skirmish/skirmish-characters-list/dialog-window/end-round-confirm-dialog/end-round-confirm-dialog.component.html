@@ -1,0 +1,8 @@
+<h1 mat-dialog-title>{{text.getText().endRoundConfirmTitle}}</h1>
+<div mat-dialog-content>
+  <p>{{text.getText().endRoundConfirmMessage}}</p>
+</div>
+<div mat-dialog-actions>
+  <button mat-button [mat-dialog-close]="false">{{text.getText().cancelLabel}}</button>
+  <button mat-raised-button color="primary" (click)="confirm()">{{text.getText().endTurnLabel}}</button>
+</div>

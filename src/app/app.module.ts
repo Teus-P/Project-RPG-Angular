@@ -43,6 +43,7 @@ import {WeaponListStartComponent} from './features/list-of-elements/weapon-list/
 import {WeaponGroupItemListComponent} from './features/list-of-elements/weapon-list/weapon-group-item-list/weapon-group-item-list.component';
 import {ArmorListComponent} from './features/list-of-elements/armor-list/armor-list.component';
 import {ArmorGroupItemList} from './features/list-of-elements/armor-list/armor-group-item-list/armor-group-item-list.component';
+import {EndRoundConfirmDialog} from './features/skirmish/skirmish-characters-list/dialog-window/end-round-confirm-dialog/end-round-confirm-dialog.component';
 import {InitiativeDialog} from './features/skirmish/skirmish-characters-list/dialog-window/initiative-dialog/initiative-dialog.component';
 import {FlexLayoutModule} from "@angular/flex-layout";
 import {SpellRowsPipe} from './shared/pipes/spell-rows.pipe';
@@ -120,6 +121,7 @@ import {
         ArmorListComponent,
         ArmorGroupItemList,
         InitiativeDialog,
+        EndRoundConfirmDialog,
         LoaderComponent,
         ConfirmationDialogComponent,
         AddConditionDialogComponent,

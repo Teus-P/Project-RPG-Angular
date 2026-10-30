@@ -30,6 +30,8 @@
   "attackRollLabel": "Rzut k100",
   "attackWithActiveLabel": "Atakuje aktywna postać",
   "characterTurnLabel": "Postać",
+  "endRoundConfirmMessage": "Zostaną uruchomione testy końca rundy i tego nie da się cofnąć. Naciśnij ponownie Ctrl+Spacja, aby potwierdzić, albo Esc, aby anulować.",
+  "endRoundConfirmTitle": "Zakończyć rundę?",
   "nextCharacterLabel": "Następna postać",
   "previousCharacterLabel": "Poprzednia postać",
   "rollUnitsHint": "jedność rzutu",

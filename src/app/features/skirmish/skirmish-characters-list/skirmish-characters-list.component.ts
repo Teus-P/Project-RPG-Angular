@@ -6,6 +6,7 @@ import {Router} from "@angular/router";
 import {RoundService} from "../../../core/services/round-service/round.service";
 import {TextResourceService} from "../../../core/services/text-resource-service/text-resource.service";
 import {MatDialog} from "@angular/material/dialog";
+import {EndRoundConfirmDialog} from "./dialog-window/end-round-confirm-dialog/end-round-confirm-dialog.component";
 import {InitiativeDialog} from "./dialog-window/initiative-dialog/initiative-dialog.component";
 import {MatTable} from "@angular/material/table";
 import {SkirmishService} from "../../../core/services/skirmish-service/skirmish.service";
@@ -99,8 +100,8 @@ export class SkirmishCharactersListComponent implements OnInit {
   }
 
   /**
-   * Ctrl+Space. It does not react while a dialog or a menu is open. It stops at the last character: the end of a round
-   * cannot be undone, so it takes the button.
+   * Ctrl+Space. It does not react while a dialog or a menu is open. On the last character it does not end the round
+   * by itself: the end of a round cannot be undone, so it asks first, and the same shortcut confirms.
    */
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent) {
@@ -115,7 +116,18 @@ export class SkirmishCharactersListComponent implements OnInit {
     const next = nextAliveId(this.skirmishCharacters, this.activeCharacterId);
     if (next !== null) {
       this.roundService.activeCharacterId = next;
+    } else if (this.skirmishCharacters.some(character => !character.isDead)) {
+      this.confirmEndRound();
     }
+  }
+
+  private confirmEndRound() {
+    this.dialog.open(EndRoundConfirmDialog, {width: '420px', maxWidth: '95vw'}).afterClosed()
+      .subscribe(async confirmed => {
+        if (confirmed) {
+          await this.endTurn();
+        }
+      });
   }
 
   async nextCharacter() {
