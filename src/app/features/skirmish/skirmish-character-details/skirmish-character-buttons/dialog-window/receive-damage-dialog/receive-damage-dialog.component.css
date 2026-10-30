@@ -128,3 +128,7 @@ ul {
 .stepper output {
   font-size: 1.1rem;
 }
+
+.attacker-choice {
+  margin-bottom: 4px;
+}

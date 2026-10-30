@@ -1,3 +1,16 @@
+:host {
+  display: block;
+}
+
+/* Pinned to the top of the scrolled pane once the group advantage table has scrolled away. */
+.turn-controls {
+  background: var(--rpg-bg);
+  padding-bottom: 6px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
 .mat-button-responsive {
   font-size: 11px;
   letter-spacing: 0.08em;
@@ -28,4 +41,40 @@
 
 .group-color {
   filter: var(--rpg-heraldic-filter);
+}
+
+.turn-position {
+  color: var(--rpg-muted);
+  font-size: 13px;
+}
+
+.turn-position strong {
+  color: var(--rpg-gold);
+}
+
+.next-character-button {
+  --mdc-protected-button-container-color: var(--rpg-gold);
+  --mdc-protected-button-label-text-color: var(--rpg-nav);
+  border-color: var(--rpg-gold);
+  font-weight: 700;
+  flex: 1;
+}
+
+.character-nav {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+/* A quiet secondary action next to the main one: same dark look as the round buttons below, no gold. */
+.previous-character-button {
+  --mdc-protected-button-container-color: var(--rpg-panel);
+  --mdc-protected-button-label-text-color: var(--rpg-text-strong);
+  flex: 0 0 44px;
+  min-width: 0;
+  padding: 0;
+}
+
+.previous-character-button[disabled] {
+  opacity: 0.4;
 }

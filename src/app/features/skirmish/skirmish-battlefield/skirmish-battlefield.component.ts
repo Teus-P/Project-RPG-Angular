@@ -9,6 +9,7 @@ import {MatMenuModule, MatMenuTrigger} from "@angular/material/menu";
 import {ReceiveDamageDialog} from "../skirmish-character-details/skirmish-character-buttons/dialog-window/receive-damage-dialog/receive-damage-dialog.component";
 import {ReceivedDamage} from "../../../core/model/receive-damage/receive-damage.model";
 import {DamageReportService} from "../damage-report.service";
+import {RoundService} from "../../../core/services/round-service/round.service";
 
 interface Token {
   name: string;
@@ -51,6 +52,9 @@ export class SkirmishBattlefieldComponent implements OnInit {
   private labelSignature = '';
   private labelPlacements = new Map<string, 'below' | 'above' | null>();
 
+  /** The character whose turn it is; its token gets a steady ring, separate from the pulsing selection glow. */
+  activeCharacterId: number | null = null;
+
   draggedToken: any = null;
   selectedToken: Token | null = null;
   menuTarget: Token | null = null;
@@ -67,10 +71,16 @@ export class SkirmishBattlefieldComponent implements OnInit {
 
   constructor(private skirmishCharacterService: SkirmishCharacterService,
               private damageReportService: DamageReportService,
+              private roundService: RoundService,
               private dialog: MatDialog) {
   }
 
   ngOnInit(): void {
+    this.activeCharacterId = this.roundService.activeCharacterId ?? null;
+    this.roundService.activeCharacterIdChanged.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
+      (activeCharacterId: number | null) => this.activeCharacterId = activeCharacterId
+    )
+
     if (this.tokens.length == 0) {
       const storedTokensString = localStorage.getItem('battleMapTokens');
       this.tokens = storedTokensString ? JSON.parse(storedTokensString) : []
@@ -103,6 +113,10 @@ export class SkirmishBattlefieldComponent implements OnInit {
         localStorage.setItem('battleMapTokens', JSON.stringify(this.tokens))
       }
     )
+  }
+
+  isActiveTurn(token: Token): boolean {
+    return !token.isDead && token.skirmishCharacterId != null && token.skirmishCharacterId === this.activeCharacterId;
   }
 
   private tokenName(skirmishCharacter: SkirmishCharacter): string {

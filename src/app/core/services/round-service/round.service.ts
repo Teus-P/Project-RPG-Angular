@@ -1,5 +1,5 @@
 import {environment} from "../../../../environments/environment"
-import {firstValueFrom} from "rxjs"
+import {firstValueFrom, Subject} from "rxjs"
 import {Injectable} from '@angular/core';
 import {SkirmishCharacter} from "../../model/skirmish/skirmish-character.model";
 import {HttpClient} from "@angular/common/http";
@@ -9,6 +9,8 @@ import {RollDialogWindow} from "../../../shared/components/dialog-window/roll-di
 import {MatDialog} from "@angular/material/dialog";
 import {TranslateService} from "../translate-service/translate.service";
 
+const ACTIVE_CHARACTER_KEY = 'activeCharacterId';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -16,6 +18,8 @@ export class RoundService {
 
   private _roundNumber: number = 1;
   public endTurnCheck: EndTurnCheck;
+  /** Emits whenever the turn passes to another character (or to nobody). */
+  readonly activeCharacterIdChanged = new Subject<number | null>();
 
   constructor(private http: HttpClient,
               private modalService: NgbModal,
@@ -75,12 +79,27 @@ export class RoundService {
     return JSON.parse(<string>localStorage.getItem('roundNumber'));
   }
 
+  /** The skirmish character whose turn it is in the current round. Kept like the round number, so a refresh does not lose it. */
+  get activeCharacterId(): number | null {
+    return JSON.parse(<string>localStorage.getItem(ACTIVE_CHARACTER_KEY));
+  }
+
+  set activeCharacterId(value: number | null) {
+    if (value == null) {
+      localStorage.removeItem(ACTIVE_CHARACTER_KEY);
+    } else {
+      localStorage.setItem(ACTIVE_CHARACTER_KEY, JSON.stringify(value));
+    }
+    this.activeCharacterIdChanged.next(value);
+  }
+
   set roundNumber(value: number) {
     this._roundNumber = value;
   }
 
   clearData() {
     this.roundNumber = 1;
+    this.activeCharacterId = null;
     localStorage.setItem('roundNumber', JSON.stringify(this._roundNumber));
   }
 }

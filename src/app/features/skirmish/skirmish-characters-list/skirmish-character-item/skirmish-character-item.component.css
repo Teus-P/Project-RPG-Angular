@@ -1,3 +1,9 @@
+:host {
+  display: block;
+  /* keeps the tile scrolled into view clear of the pinned turn controls */
+  scroll-margin-top: 140px;
+}
+
 a {
   color: inherit;
   cursor: pointer;
@@ -135,4 +141,53 @@ h6.list-group-item-heading {
   letter-spacing: 0.04em;
   margin-bottom: 2px;
   white-space: nowrap;
+}
+
+/* Turn order: the character on turn gets a gold frame and a tab on the bottom edge, the ones that have played are dimmed.
+   The group color strip (.tile-color) is left alone in every state. */
+.active-turn {
+  border-color: var(--rpg-gold);
+  box-shadow: 0 0 0 1px var(--rpg-gold-dim), 0 0 16px rgba(201, 162, 85, 0.28);
+}
+
+.active-turn .tile-left,
+.active-turn .tile-right {
+  padding-bottom: 26px;
+}
+
+.turn-badge {
+  background: var(--rpg-gold);
+  border-radius: 9px 9px 0 0;
+  bottom: 0;
+  box-shadow: 0 -2px 8px rgba(201, 162, 85, 0.25);
+  color: var(--rpg-nav);
+  font-family: var(--rpg-font-head);
+  font-size: 10px;
+  font-weight: 700;
+  height: 15px;
+  left: 50%;
+  letter-spacing: 0.14em;
+  line-height: 15px;
+  padding: 0 16px;
+  pointer-events: none;
+  position: absolute;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 3;
+}
+
+.done-turn .tile-left,
+.done-turn .tile-right {
+  opacity: 0.5;
+}
+
+.turn-done-mark {
+  color: var(--rpg-gold-dim);
+  font-size: 15px;
+  pointer-events: none;
+  position: absolute;
+  right: 9px;
+  top: 6px;
+  z-index: 3;
 }

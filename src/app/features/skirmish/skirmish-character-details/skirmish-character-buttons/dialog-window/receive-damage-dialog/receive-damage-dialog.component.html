@@ -1,5 +1,10 @@
 <h1 mat-dialog-title>{{this.text.getText().receiveDamageLabel}}</h1>
 <div mat-dialog-content>
+  <section *ngIf="canChooseAttacker" class="attacker-choice">
+    <mat-checkbox [(ngModel)]="attackWithActive" color="primary" (ngModelChange)="onAttackWithActiveChanged()">
+      {{text.getText().attackWithActiveLabel}}: <strong>{{activeCharacter?.character?.name}}</strong>
+    </mat-checkbox>
+  </section>
   <p class="subtitle" *ngIf="isAttack">{{attacker?.character?.name}} → {{skirmishCharacter.character.name}}</p>
   <p class="subtitle" *ngIf="!isAttack">{{text.getText().damageForLabel}} {{skirmishCharacter.character.name}}</p>
 

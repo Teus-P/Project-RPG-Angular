@@ -105,6 +105,40 @@ describe('RoundService', () => {
     expect(await pending).toEqual(check)
   })
 
+  describe('activeCharacterId', () => {
+    it('is empty at the start', () => {
+      expect(service.activeCharacterId).toBeNull()
+    })
+
+    it('is saved in local storage and can be cleared', () => {
+      service.activeCharacterId = 7
+      expect(service.activeCharacterId).toBe(7)
+      expect(localStorage.getItem('activeCharacterId')).toBe('7')
+
+      service.activeCharacterId = null
+      expect(service.activeCharacterId).toBeNull()
+      expect(localStorage.getItem('activeCharacterId')).toBeNull()
+    })
+
+    it('announces every change', () => {
+      const changes: (number | null)[] = []
+      service.activeCharacterIdChanged.subscribe(id => changes.push(id))
+
+      service.activeCharacterId = 7
+      service.activeCharacterId = null
+
+      expect(changes).toEqual([7, null])
+    })
+
+    it('is cleared together with the other data', () => {
+      service.activeCharacterId = 7
+
+      service.clearData()
+
+      expect(service.activeCharacterId).toBeNull()
+    })
+  })
+
   it('clearData resets the round number to 1', async () => {
     const pending = service.nextRound()
     http.expectOne(endTurnCheckUrl).flush({roundNumber: 2, tests: []})

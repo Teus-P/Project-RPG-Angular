@@ -1,4 +1,4 @@
-import {Component, OnInit, ViewChild, DestroyRef, inject} from '@angular/core';
+import {Component, OnInit, ViewChild, DestroyRef, HostListener, inject} from '@angular/core';
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {SkirmishCharacter} from "../../../core/model/skirmish/skirmish-character.model";
 import {SkirmishCharacterService} from "../../../core/services/skirmish-character-service/skirmish-character.service";
@@ -10,6 +10,8 @@ import {InitiativeDialog} from "./dialog-window/initiative-dialog/initiative-dia
 import {MatTable} from "@angular/material/table";
 import {SkirmishService} from "../../../core/services/skirmish-service/skirmish.service";
 import {SkirmishGroup} from "../../../core/model/skirmish/skirmish-group.model";
+import {isNextCharacterShortcut} from "../../../shared/utils/turn-shortcut";
+import {firstAliveId, nextAliveId, previousAliveId, turnPosition, TurnPosition} from "../../../shared/utils/turn-order";
 
 @Component({
   selector: 'app-skirmish-characters-list',
@@ -38,6 +40,7 @@ export class SkirmishCharactersListComponent implements OnInit {
     this.skirmishCharacterService.skirmishCharactersChanged.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
       (skirmishCharacters: SkirmishCharacter[]) => {
         this.skirmishCharacters = skirmishCharacters;
+        this.normalizeActiveCharacter();
       }
     )
 
@@ -50,6 +53,82 @@ export class SkirmishCharactersListComponent implements OnInit {
     this.roundNumber = this.roundService.roundNumber;
     this.skirmishCharacters = this.skirmishCharacterService.getSkirmishCharacters();
     this.skirmishGroups = this.skirmishService.skirmishGroupsList;
+    this.normalizeActiveCharacter();
+  }
+
+  /**
+   * The list is fetched anew after every round, so without this every tile would be recreated. Keeping the tiles
+   * lets the one that gets the turn scroll into view, also when a new round goes back to the first character.
+   */
+  trackByCharacterId(index: number, skirmishCharacter: SkirmishCharacter): number | null {
+    return skirmishCharacter.id;
+  }
+
+  get activeCharacterId(): number | null {
+    return this.roundService.activeCharacterId ?? null;
+  }
+
+  get turnPosition(): TurnPosition | null {
+    return turnPosition(this.skirmishCharacters ?? [], this.activeCharacterId);
+  }
+
+  get activeCharacterName(): string {
+    const active = this.skirmishCharacters?.find(character => character.id === this.activeCharacterId);
+    if (!active) {
+      return '';
+    }
+    return active.sequenceNumber > 1 ? `${active.character.name} ${active.sequenceNumber}` : active.character.name;
+  }
+
+  /** Characters before the one on turn have already played in this round. */
+  isDone(index: number): boolean {
+    const activeIndex = this.skirmishCharacters.findIndex(character => character.id === this.activeCharacterId);
+    return activeIndex >= 0 && index < activeIndex;
+  }
+
+  get canGoBack(): boolean {
+    return previousAliveId(this.skirmishCharacters ?? [], this.activeCharacterId) !== null;
+  }
+
+  /** Undoes a mistaken click within the round. The end of a round has side effects on the server, so it cannot be undone. */
+  previousCharacter() {
+    const previous = previousAliveId(this.skirmishCharacters, this.activeCharacterId);
+    if (previous !== null) {
+      this.roundService.activeCharacterId = previous;
+    }
+  }
+
+  /**
+   * Ctrl+Space. It does not react while a dialog or a menu is open. It stops at the last character: the end of a round
+   * cannot be undone, so it takes the button.
+   */
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent) {
+    if (!isNextCharacterShortcut(event) || document.querySelector('.cdk-overlay-container .cdk-overlay-pane')) {
+      return;
+    }
+    event.preventDefault();
+    // a button kept focus after a click would also be "clicked" by the Space key
+    if (document.activeElement instanceof HTMLButtonElement) {
+      document.activeElement.blur();
+    }
+    const next = nextAliveId(this.skirmishCharacters, this.activeCharacterId);
+    if (next !== null) {
+      this.roundService.activeCharacterId = next;
+    }
+  }
+
+  async nextCharacter() {
+    if (!this.skirmishCharacters.some(character => !character.isDead)) {
+      return;
+    }
+    const next = nextAliveId(this.skirmishCharacters, this.activeCharacterId);
+    if (next !== null) {
+      this.roundService.activeCharacterId = next;
+      return;
+    }
+    // the last character has played, so the round is over
+    await this.endTurn();
   }
 
   async endTurn() {
@@ -57,6 +136,17 @@ export class SkirmishCharactersListComponent implements OnInit {
     this.roundNumber = this.roundService.roundNumber;
 
     await this.reloadSkirmishCharacters();
+    this.roundService.activeCharacterId = firstAliveId(this.skirmishCharacters);
+  }
+
+  /** Keeps the character on turn valid: it must exist in the list, otherwise the round starts from the first living one. */
+  private normalizeActiveCharacter() {
+    const activeId = this.roundService.activeCharacterId ?? null;
+    if (this.skirmishCharacters.length === 0) {
+      this.roundService.activeCharacterId = null;
+    } else if (activeId === null || !this.skirmishCharacters.some(character => character.id === activeId)) {
+      this.roundService.activeCharacterId = firstAliveId(this.skirmishCharacters);
+    }
   }
 
   async reloadSkirmishCharacters() {
@@ -70,8 +160,10 @@ export class SkirmishCharactersListComponent implements OnInit {
       data: this.skirmishCharacters.slice(),
     });
 
-    dialogRef.afterClosed().subscribe(skirmishCharacters => {
-      this.skirmishCharacterService.updateSkirmishCharacters(skirmishCharacters)
+    dialogRef.afterClosed().subscribe(async skirmishCharacters => {
+      await this.skirmishCharacterService.updateSkirmishCharacters(skirmishCharacters)
+      // new initiative means a new order, so the round starts over
+      this.roundService.activeCharacterId = firstAliveId(this.skirmishCharacters)
     })
   }
 

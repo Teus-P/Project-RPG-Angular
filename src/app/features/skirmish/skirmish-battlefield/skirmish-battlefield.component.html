@@ -20,6 +20,7 @@
        'dead-character': token.isDead,
        'dragging': draggedToken === token,
        'clicked': selectedToken === token,
+       'active-turn': isActiveTurn(token),
        'label-shown': showLabels && getLabelPlacement(token) !== null
        }"
        [ngStyle]="{

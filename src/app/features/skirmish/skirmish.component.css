@@ -1,20 +1,23 @@
-.tab {
-  height: 100%;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  -ms-overflow-style: none;  /* IE 10+ */
+/* Two independent panes that fill the window below the header (the height is set in SkirmishComponent),
+   so the turn controls stay in place while the list or the character card is scrolled. */
+.skirmish-layout {
+  min-height: 400px;
+}
+
+.list-pane,
+.detail-pane {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* The panes scroll with the wheel, touchpad, touch and keyboard; the scrollbar itself is hidden. */
+.list-pane,
+.detail-pane {
   scrollbar-width: none;
 }
 
-.tab::-webkit-scrollbar {
+.list-pane::-webkit-scrollbar,
+.detail-pane::-webkit-scrollbar {
   display: none;
-}
-
-.tab.sticky-map {
-  position: sticky;
-  top: 8px;
-  align-self: flex-start;
-  height: auto;
-  overflow: visible;
 }

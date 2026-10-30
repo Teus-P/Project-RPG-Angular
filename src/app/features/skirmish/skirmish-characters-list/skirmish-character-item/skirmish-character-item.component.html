@@ -1,7 +1,11 @@
 <div
   class="skirmish-character-tile"
-  [ngClass]="skirmishCharacter.isDead ? 'dead-character' : ''"
+  [class.dead-character]="skirmishCharacter.isDead"
+  [class.active-turn]="isActive && !skirmishCharacter.isDead"
+  [class.done-turn]="isDone && !skirmishCharacter.isDead"
 >
+  <span class="turn-badge" *ngIf="isActive && !skirmishCharacter.isDead">▶ {{ text.getText().activeTurnLabel }}</span>
+  <span class="turn-done-mark" *ngIf="isDone && !skirmishCharacter.isDead">✓</span>
   <a mat-list-item
      style="cursor: pointer; width: 100%"
      [routerLink]="[skirmishCharacter.id]"

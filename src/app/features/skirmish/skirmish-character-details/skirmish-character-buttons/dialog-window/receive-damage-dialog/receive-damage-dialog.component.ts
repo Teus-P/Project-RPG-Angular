@@ -12,7 +12,10 @@ import {describeBreakdownEntry, describeMitigation, describeShieldChange} from "
 
 export interface ReceiveDamageDialogData {
   target: SkirmishCharacter
+  /** A fixed attacker (an attack on the map). The dialog then always works in the attack mode. */
   attacker?: SkirmishCharacter
+  /** The character whose turn it is. When there is no fixed attacker, the dialog offers to attack with it. */
+  activeCharacter?: SkirmishCharacter
 }
 
 @Component({
@@ -31,6 +34,9 @@ export class ReceiveDamageDialog implements OnInit {
   describeShieldChange = describeShieldChange
   skirmishCharacter: SkirmishCharacter
   attacker?: SkirmishCharacter
+  /** The character on turn, offered as the attacker when the dialog was opened from a character card. */
+  activeCharacter?: SkirmishCharacter
+  attackWithActive = false
 
   // ATTACK mode: the backend calculates the damage, the dialog only collects the input and shows the preview.
   attackWeapons: AttackWeapon[] = []
@@ -50,6 +56,15 @@ export class ReceiveDamageDialog implements OnInit {
               private skirmishService: SkirmishService) {
     this.skirmishCharacter = data.target
     this.attacker = data.attacker
+    const active = data.activeCharacter
+    if (!data.attacker && active && active.id != null && active.id !== data.target.id && !active.isDead) {
+      this.activeCharacter = active
+    }
+  }
+
+  /** A fixed attacker (the map) cannot be switched off, so the choice is shown only for the active character. */
+  get canChooseAttacker(): boolean {
+    return this.activeCharacter !== undefined
   }
 
   ngOnInit(): void {
@@ -78,14 +93,44 @@ export class ReceiveDamageDialog implements OnInit {
     ).subscribe(result => this.preview = result)
 
     if (this.attacker?.id != null) {
-      this.receivedDamage.mode = 'ATTACK'
-      this.receivedDamage.attackerId = this.attacker.id
-      this.skirmishService.getAttackWeapons(this.attacker.id).then(weapons => {
-        this.attackWeapons = weapons
-        this.selectedWeaponId = weapons[0]?.id ?? null
-        this.onInputChanged()
-      })
+      this.useAttacker(this.attacker)
+    } else if (this.activeCharacter) {
+      // the turn is on a character, so the attack is the default; unchecking the box gives the manual damage
+      this.attackWithActive = true
+      this.useAttacker(this.activeCharacter)
     }
+  }
+
+  private useAttacker(attacker: SkirmishCharacter) {
+    if (attacker.id == null) {
+      throw new Error("Character is without an id.");
+    }
+    this.attacker = attacker
+    this.receivedDamage.mode = 'ATTACK'
+    this.receivedDamage.attackerId = attacker.id
+    this.skirmishService.getAttackWeapons(attacker.id).then(weapons => {
+      this.attackWeapons = weapons
+      this.selectedWeaponId = weapons[0]?.id ?? null
+      this.onInputChanged()
+    })
+  }
+
+  onAttackWithActiveChanged() {
+    this.preview = null
+    if (this.attackWithActive && this.activeCharacter) {
+      this.useAttacker(this.activeCharacter)
+      return
+    }
+    // back to the manual damage, as when the dialog is opened without an attacker
+    this.attacker = undefined
+    this.receivedDamage.mode = 'MANUAL'
+    this.receivedDamage.attackerId = undefined
+    this.receivedDamage.weaponId = undefined
+    this.receivedDamage.attackRoll = undefined
+    this.receivedDamage.damage = undefined
+    this.damageOverride = null
+    this.manualEdit = false
+    this.onInputChanged()
   }
 
   get isAttack(): boolean {

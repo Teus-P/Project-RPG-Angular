@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, ElementRef, Input, OnChanges, OnInit, SimpleChanges} from '@angular/core';
 import {SkirmishCharacter} from "../../../../core/model/skirmish/skirmish-character.model";
 import {TextResourceService} from "../../../../core/services/text-resource-service/text-resource.service";
 
@@ -8,13 +8,24 @@ import {TextResourceService} from "../../../../core/services/text-resource-servi
     styleUrls: ['./skirmish-character-item.component.css'],
     standalone: false
 })
-export class SkirmishCharacterItemComponent implements OnInit {
+export class SkirmishCharacterItemComponent implements OnInit, OnChanges {
   @Input() skirmishCharacter!: SkirmishCharacter;
   @Input() index!: number;
+  /** It is this character's turn in the current round. */
+  @Input() isActive = false;
+  /** This character has already played in the current round. */
+  @Input() isDone = false;
 
   text = TextResourceService;
 
-  constructor() {
+  constructor(private element: ElementRef<HTMLElement>) {
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    // a long list: keep the character on turn in view
+    if (changes['isActive']?.currentValue && !changes['isActive'].firstChange) {
+      this.element.nativeElement.scrollIntoView?.({block: 'nearest', behavior: 'smooth'});
+    }
   }
 
   ngOnInit(): void {

@@ -43,32 +43,47 @@
 <mat-divider></mat-divider>
 <br>
 
-<div fxLayout="row">
-  <div fxFlex="100">
+<div class="turn-controls">
+  <div fxLayout="row" fxLayoutAlign="space-between baseline">
     <h4>{{ text.getText().turnLabel }} {{ roundNumber }}</h4>
+    <span class="turn-position" *ngIf="turnPosition as position">
+      {{ text.getText().characterTurnLabel }} {{ position.position }} {{ text.getText().turnOfLabel }} {{ position.total }}
+      <strong>{{ activeCharacterName }}</strong>
+    </span>
   </div>
-</div>
-<div fxLayout="row" fxLayoutGap="5px">
-  <button mat-raised-button color="primary" class="mat-button-responsive" (click)="endTurn()">
-    {{ text.getText().endTurnLabel }}
-  </button>
+  <div class="character-nav">
+    <button mat-raised-button class="previous-character-button" [disabled]="!canGoBack"
+            [attr.aria-label]="text.getText().previousCharacterLabel" [title]="text.getText().previousCharacterLabel"
+            (click)="previousCharacter()">◀
+    </button>
+    <button mat-raised-button class="next-character-button" (click)="nextCharacter()">
+      {{ text.getText().nextCharacterLabel }} ▶
+    </button>
+  </div>
+  <div fxLayout="row" fxLayoutGap="5px" class="round-buttons">
+    <button mat-raised-button color="primary" class="mat-button-responsive" fxFlex (click)="endTurn()">
+      {{ text.getText().endTurnLabel }}
+    </button>
 
-  <button mat-raised-button color="primary" class="mat-button-responsive" (click)="initiativeRolls()">
-    {{ text.getText().initiativeRollLabel }}
-  </button>
+    <button mat-raised-button color="primary" class="mat-button-responsive" fxFlex (click)="initiativeRolls()">
+      {{ text.getText().initiativeRollLabel }}
+    </button>
 
-  <button mat-raised-button color="warn" class="mat-button-responsive" (click)="clearData()">
-    {{ text.getText().clearDataLabel }}
-  </button>
+    <button mat-raised-button color="warn" class="mat-button-responsive" fxFlex (click)="clearData()">
+      {{ text.getText().clearDataLabel }}
+    </button>
+  </div>
 </div>
 <div fxLayout="row">
   <div fxFlex="100">
     <mat-nav-list>
       <mat-divider></mat-divider>
       <app-skirmish-character-item
-        *ngFor="let skirmishCharacter of skirmishCharacters; let i = index"
+        *ngFor="let skirmishCharacter of skirmishCharacters; let i = index; trackBy: trackByCharacterId"
         [skirmishCharacter]="skirmishCharacter"
-        [index]="i">
+        [index]="i"
+        [isActive]="skirmishCharacter.id === activeCharacterId"
+        [isDone]="isDone(i)">
       </app-skirmish-character-item>
     </mat-nav-list>
   </div>

@@ -1,9 +1,9 @@
-<div fxLayout="row" fxLayoutGap="20">
-  <div fxFlex="35">
+<div class="skirmish-layout" #layout fxLayout="row" fxLayoutGap="20">
+  <div fxFlex="35" class="list-pane">
     <app-skirmish-characters-list></app-skirmish-characters-list>
   </div>
-  <div fxFlex="65" class="tab" [class.sticky-map]="isMapTabActive">
-    <mat-tab-group [dynamicHeight]="true" (selectedIndexChange)="isMapTabActive = $event === 1">
+  <div fxFlex="65" class="detail-pane">
+    <mat-tab-group [dynamicHeight]="true">
       <mat-tab [label]="text.getText().characterLabel">
         <router-outlet></router-outlet>
       </mat-tab>

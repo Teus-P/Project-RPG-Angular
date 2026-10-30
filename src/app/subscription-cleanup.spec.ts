@@ -99,10 +99,11 @@ describe('Components subscribing to service subjects', () => {
       name: 'SkirmishBattlefieldComponent',
       component: SkirmishBattlefieldComponent,
       standalone: true,
-      subjectCount: 1,
-      providers: ([skirmishCharactersChanged]) => [
+      subjectCount: 2,
+      providers: ([skirmishCharactersChanged, activeCharacterIdChanged]) => [
         {provide: SkirmishCharacterService, useValue: {skirmishCharactersChanged, getSkirmishCharacters: () => []}},
         {provide: SkirmishService, useValue: {}},
+        {provide: RoundService, useValue: {activeCharacterId: null, activeCharacterIdChanged}},
         {provide: MatDialog, useValue: {}}
       ]
     },
