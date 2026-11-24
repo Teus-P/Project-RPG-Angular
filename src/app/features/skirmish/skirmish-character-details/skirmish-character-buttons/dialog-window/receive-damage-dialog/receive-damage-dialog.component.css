@@ -84,14 +84,17 @@ ul {
   align-items: start;
 }
 
-.roll-row {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
+.roll-row,
+.test-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+  align-items: start;
 }
 
-.roll-row > * {
-  flex: 1 1 0;
+.roll-row > *,
+.test-row > * {
+  min-width: 0;
 }
 
 .stepper-box {
@@ -131,4 +134,30 @@ ul {
 
 .attacker-choice {
   margin-bottom: 4px;
+}
+
+.test-box {
+  border-top: 1px solid var(--rpg-line);
+  margin-top: 8px;
+  padding-top: 4px;
+}
+
+.test-box h4 {
+  margin: 6px 0;
+}
+
+.test-result {
+  color: var(--rpg-muted);
+  font-size: 14px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.test-result .hit strong {
+  color: var(--rpg-gold);
+}
+
+.test-result .miss strong {
+  color: var(--rpg-blood);
 }

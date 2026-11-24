@@ -5,12 +5,14 @@ import {environment} from '../../../../environments/environment'
 import {SkirmishService} from './skirmish.service'
 import {ReceivedDamage} from '../../model/receive-damage/receive-damage.model'
 import {AddConditions} from '../../model/condition/add-conditions.model'
+import {AttackTestRequest, AttackTestResult, DefenderOption} from '../../model/receive-damage/attack-test.model'
 import {SkirmishGroup} from '../../model/skirmish/skirmish-group.model'
 
 describe('SkirmishService', () => {
   const api = environment.apiUrl
   const damage = <ReceivedDamage>{}
   const conditions = <AddConditions>{}
+  const attackTest = <AttackTestRequest>{attackerId: 1, targetId: 2, weaponId: 3, attackerRoll: null, defenderRoll: 40}
   let service: SkirmishService
   let http: HttpTestingController
 
@@ -30,6 +32,7 @@ describe('SkirmishService', () => {
     {name: 'removeWoundPoint', path: 'removeWoundPoint', body: 5, call: s => s.removeWoundPoint(5)},
     {name: 'addAdvantagePoint', path: 'addAdvantagePoint', body: 5, call: s => s.addAdvantagePoint(5)},
     {name: 'removeAdvantagePoint', path: 'removeAdvantagePoint', body: 5, call: s => s.removeAdvantagePoint(5)},
+    {name: 'resolveAttackTest', path: 'attackTest', body: attackTest, call: s => s.resolveAttackTest(attackTest)},
     {name: 'addConditions', path: 'addConditions', body: conditions, call: s => s.addConditions(conditions)},
     {name: 'changeIsDeadValue', path: 'changeIsDeadValue', body: {id: 3, value: true}, call: s => s.changeIsDeadValue(3, true)}
   ]
@@ -52,6 +55,34 @@ describe('SkirmishService', () => {
 
       await expectAsync(pending).toBeRejected()
     })
+  })
+
+  it('resolveAttackTest returns the result sent by the backend', async () => {
+    const result = <AttackTestResult>{outcome: 'HIT', damageSuccessLevel: 2}
+
+    const pending = service.resolveAttackTest(attackTest)
+    http.expectOne(`${api}/attackTest`).flush(result)
+
+    expect(await pending).toEqual(result)
+  })
+
+  it('getDefenderOptions sends GET /defenderOptions/{id} and returns the options', async () => {
+    const options: DefenderOption[] = [{skillType: 'DODGE', characteristicType: 'AGILITY', value: 40}]
+
+    const pending = service.getDefenderOptions(7)
+    const request = http.expectOne(`${api}/defenderOptions/7`)
+    expect(request.request.method).toBe('GET')
+    request.flush(options)
+
+    expect(await pending).toEqual(options)
+  })
+
+  it('getDefenderOptions rejects when the request fails', async () => {
+    const pending = service.getDefenderOptions(7)
+
+    http.expectOne(`${api}/defenderOptions/7`).flush('error', {status: 500, statusText: 'Server Error'})
+
+    await expectAsync(pending).toBeRejected()
   })
 
   describe('skirmish groups', () => {

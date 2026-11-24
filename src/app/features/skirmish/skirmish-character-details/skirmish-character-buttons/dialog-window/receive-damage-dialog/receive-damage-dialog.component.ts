@@ -5,10 +5,13 @@ import {TextResourceService} from "../../../../../../core/services/text-resource
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog"
 import {ReceivedDamage} from "../../../../../../core/model/receive-damage/receive-damage.model"
 import {AttackResult, AttackWeapon} from "../../../../../../core/model/receive-damage/attack-result.model"
+import {AttackTestRequest, AttackTestResult, DefenderOption} from "../../../../../../core/model/receive-damage/attack-test.model"
 import {SkirmishCharacter} from "../../../../../../core/model/skirmish/skirmish-character.model"
 import {Model} from "../../../../../../core/model/model"
 import {SkirmishService} from "../../../../../../core/services/skirmish-service/skirmish.service"
 import {describeBreakdownEntry, describeMitigation, describeShieldChange} from "../../../../../../shared/utils/attack-breakdown"
+import {rollD100} from "../../../../../../shared/utils/dice"
+import {describeDefenderOption, describeTestOutcome, describeTestRepeats, describeTestSide} from "../../../../../../shared/utils/attack-test"
 
 export interface ReceiveDamageDialogData {
   target: SkirmishCharacter
@@ -32,6 +35,10 @@ export class ReceiveDamageDialog implements OnInit {
   text = TextResourceService
   describeBreakdownEntry = describeBreakdownEntry
   describeShieldChange = describeShieldChange
+  describeTestSide = describeTestSide
+  describeTestOutcome = describeTestOutcome
+  describeTestRepeats = describeTestRepeats
+  describeDefenderOption = describeDefenderOption
   skirmishCharacter: SkirmishCharacter
   attacker?: SkirmishCharacter
   /** The character on turn, offered as the attacker when the dialog was opened from a character card. */
@@ -50,6 +57,17 @@ export class ReceiveDamageDialog implements OnInit {
   shieldChoice: number | 'none' | 'manual' = 'none'
   preview: AttackResult | null = null
   private previewRequests = new Subject<void>()
+
+  defenderRoll: number | null = null
+  attackerModifier = 0
+  defenderModifier = 0
+  defenderOptions: DefenderOption[] = []
+  defenceChoice = 'auto'
+  testResult: AttackTestResult | null = null
+  resolvingTest = false
+  private locationOverridden = false
+  private lastResolvedAttackerRoll: number | null = null
+  private testInputs = new Subject<void>()
 
   constructor(@Inject(MAT_DIALOG_DATA) data: ReceiveDamageDialogData,
               public dialogRef: MatDialogRef<ReceiveDamageDialog>,
@@ -92,6 +110,15 @@ export class ReceiveDamageDialog implements OnInit {
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(result => this.preview = result)
 
+    this.testInputs.pipe(
+      debounceTime(400),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.resolveTest())
+
+    if (this.attacker || this.activeCharacter) {
+      this.loadDefenderOptions()
+    }
+
     if (this.attacker?.id != null) {
       this.useAttacker(this.attacker)
     } else if (this.activeCharacter) {
@@ -106,6 +133,7 @@ export class ReceiveDamageDialog implements OnInit {
       throw new Error("Character is without an id.");
     }
     this.attacker = attacker
+    this.resetTest()
     this.receivedDamage.mode = 'ATTACK'
     this.receivedDamage.attackerId = attacker.id
     this.skirmishService.getAttackWeapons(attacker.id).then(weapons => {
@@ -117,6 +145,7 @@ export class ReceiveDamageDialog implements OnInit {
 
   onAttackWithActiveChanged() {
     this.preview = null
+    this.resetTest()
     if (this.attackWithActive && this.activeCharacter) {
       this.useAttacker(this.activeCharacter)
       return
@@ -131,6 +160,27 @@ export class ReceiveDamageDialog implements OnInit {
     this.damageOverride = null
     this.manualEdit = false
     this.onInputChanged()
+  }
+
+  private loadDefenderOptions() {
+    this.skirmishService.getDefenderOptions(this.skirmishCharacter.id!).then(options => {
+      this.defenderOptions = options
+      this.defenceChoice = this.bestDefence
+    }).catch(() => undefined)
+  }
+
+  private get bestDefence(): string {
+    return this.defenderOptions[0]?.skillType ?? 'auto'
+  }
+
+  private resetTest() {
+    this.testResult = null
+    this.defenderRoll = null
+    this.attackerModifier = 0
+    this.defenderModifier = 0
+    this.defenceChoice = this.bestDefence
+    this.locationOverridden = false
+    this.lastResolvedAttackerRoll = null
   }
 
   get isAttack(): boolean {
@@ -175,6 +225,106 @@ export class ReceiveDamageDialog implements OnInit {
 
   onLocationSelected(name: string) {
     this.receivedDamage.bodyLocalization = name
+    this.locationOverridden = true
+    this.onInputChanged()
+  }
+
+  onWeaponChanged() {
+    this.testResult = null
+    this.onInputChanged()
+  }
+
+  get isMiss(): boolean {
+    return this.isAttack && this.testResult !== null
+      && (this.testResult.outcome === 'DEFENDED' || this.testResult.outcome === 'ATTACKER_FAILED')
+  }
+
+  get isTie(): boolean {
+    return this.isAttack && this.testResult?.outcome === 'TIE'
+  }
+
+  get hitLocationName(): string {
+    return this.testResult ? TextResourceService.getTranslation('bodyLocalizations', this.testResult.bodyLocalization).nameTranslation : ''
+  }
+
+  private get canResolveTest(): boolean {
+    return this.attackRoll !== null && (!this.isMeleeAttack || this.defenderRoll !== null)
+  }
+
+  onTestInputChanged() {
+    if (this.canResolveTest) {
+      this.testInputs.next()
+    }
+  }
+
+  rerollAttacker() {
+    this.attackRoll = rollD100()
+    this.locationOverridden = false
+    this.onInputChanged()
+    this.onTestInputChanged()
+  }
+
+  rerollDefender() {
+    this.defenderRoll = rollD100()
+    this.onTestInputChanged()
+  }
+
+  rollAll() {
+    this.attackRoll = null
+    this.defenderRoll = null
+    this.locationOverridden = false
+    this.resolveTest()
+  }
+
+  private testRequest(): AttackTestRequest | null {
+    if (!this.attacker?.id || this.selectedWeaponId == null || this.skirmishCharacter.id == null) {
+      return null
+    }
+    return {
+      attackerId: this.attacker.id,
+      targetId: this.skirmishCharacter.id,
+      weaponId: this.selectedWeaponId,
+      attackerRoll: this.attackRoll,
+      defenderRoll: this.isMeleeAttack ? this.defenderRoll : null,
+      attackerModifier: this.attackerModifier || 0,
+      defenderModifier: this.defenderModifier || 0,
+      defenderSkill: this.defenceChoice === 'auto' ? null : this.defenceChoice
+    }
+  }
+
+  async resolveTest() {
+    const request = this.testRequest()
+    if (!request) {
+      return
+    }
+    this.resolvingTest = true
+    try {
+      this.applyTestResult(await this.skirmishService.resolveAttackTest(request))
+    } catch {
+    } finally {
+      this.resolvingTest = false
+    }
+  }
+
+  private applyTestResult(result: AttackTestResult) {
+    this.testResult = result
+    if (result.outcome === 'TIE') {
+      this.attackRoll = null
+      this.defenderRoll = null
+      this.successPoints = 0
+      this.lastResolvedAttackerRoll = null
+      return
+    }
+    this.attackRoll = result.attacker.roll
+    this.defenderRoll = result.defender?.roll ?? null
+    this.successPoints = result.damageSuccessLevel
+    if (result.attacker.roll !== this.lastResolvedAttackerRoll) {
+      this.locationOverridden = false
+    }
+    this.lastResolvedAttackerRoll = result.attacker.roll
+    if (!this.locationOverridden) {
+      this.receivedDamage.bodyLocalization = result.bodyLocalization
+    }
     this.onInputChanged()
   }
 
@@ -243,6 +393,10 @@ export class ReceiveDamageDialog implements OnInit {
   }
 
   saveAndCloseDialog() {
+    if (this.isMiss) {
+      this.dialogRef.close()
+      return
+    }
     if (!this.receivedDamage.bodyLocalization) {
       return
     }

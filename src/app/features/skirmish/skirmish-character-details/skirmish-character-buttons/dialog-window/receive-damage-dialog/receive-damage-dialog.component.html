@@ -30,7 +30,7 @@
       <ng-container *ngIf="isAttack; else manualFields">
         <mat-form-field appearance="fill">
           <mat-label>{{text.getText().weaponLabel}}</mat-label>
-          <mat-select [(ngModel)]="selectedWeaponId" (selectionChange)="onInputChanged()">
+          <mat-select [(ngModel)]="selectedWeaponId" (selectionChange)="onWeaponChanged()">
             <mat-option *ngFor="let weapon of attackWeapons" [value]="weapon.id">
               {{weapon.nameTranslation}}
             </mat-option>
@@ -41,8 +41,13 @@
           <mat-form-field appearance="fill">
             <mat-label>{{text.getText().attackRollLabel}}</mat-label>
             <input matInput type="number" min="1" max="100" [(ngModel)]="attackRoll"
-                   (ngModelChange)="onInputChanged()">
+                   (ngModelChange)="onInputChanged(); onTestInputChanged()">
+            <button mat-icon-button matSuffix type="button" (click)="rerollAttacker()"
+                    [title]="text.getText().rerollLabel" [attr.aria-label]="text.getText().rerollLabel">
+              <mat-icon>casino</mat-icon>
+            </button>
             <mat-hint *ngIf="rollUnits !== null">{{text.getText().rollUnitsHint}}: {{rollUnits}}</mat-hint>
+            <mat-hint *ngIf="rollUnits === null">{{text.getText().rollAutoHint}}</mat-hint>
           </mat-form-field>
           <div class="stepper-box">
             <span class="field-label">{{text.getText().successPointsLabel}}</span>
@@ -52,6 +57,52 @@
               <button type="button" (click)="changeSuccessPoints(1)" aria-label="+1">+</button>
             </div>
           </div>
+        </div>
+
+        <div class="test-box">
+          <h4>{{text.getText().attackTestLabel}}</h4>
+          <div class="test-row">
+            <mat-form-field *ngIf="isMeleeAttack" appearance="fill">
+              <mat-label>{{text.getText().defenderRollLabel}}</mat-label>
+              <input matInput type="number" min="1" max="100" [(ngModel)]="defenderRoll"
+                     (ngModelChange)="onTestInputChanged()">
+              <button mat-icon-button matSuffix type="button" (click)="rerollDefender()"
+                      [title]="text.getText().rerollLabel" [attr.aria-label]="text.getText().rerollLabel">
+                <mat-icon>casino</mat-icon>
+              </button>
+              <mat-hint>{{text.getText().rollAutoHint}}</mat-hint>
+            </mat-form-field>
+            <mat-form-field *ngIf="isMeleeAttack" appearance="fill">
+              <mat-label>{{text.getText().defenceLabel}}</mat-label>
+              <mat-select [(ngModel)]="defenceChoice" (selectionChange)="onTestInputChanged()">
+                <mat-option value="auto" *ngIf="defenderOptions.length === 0">{{text.getText().defenceBestLabel}}</mat-option>
+                <mat-option *ngFor="let option of defenderOptions" [value]="option.skillType">
+                  {{describeDefenderOption(option)}}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div class="test-row">
+            <mat-form-field appearance="fill">
+              <mat-label>{{text.getText().attackerModifierLabel}}</mat-label>
+              <input matInput type="number" step="10" [(ngModel)]="attackerModifier" (ngModelChange)="onTestInputChanged()">
+            </mat-form-field>
+            <mat-form-field *ngIf="isMeleeAttack" appearance="fill">
+              <mat-label>{{text.getText().defenderModifierLabel}}</mat-label>
+              <input matInput type="number" step="10" [(ngModel)]="defenderModifier" (ngModelChange)="onTestInputChanged()">
+            </mat-form-field>
+          </div>
+          <button mat-raised-button color="primary" type="button" (click)="rollAll()"
+                  [disabled]="resolvingTest || selectedWeaponId == null">
+            <mat-icon>casino</mat-icon> {{text.getText().rollAllLabel}}
+          </button>
+          <ul class="test-result" *ngIf="testResult">
+            <li>{{attacker?.character?.name}}: {{describeTestSide(testResult.attacker)}}</li>
+            <li *ngIf="testResult.defender">{{skirmishCharacter.character.name}}: {{describeTestSide(testResult.defender)}}</li>
+            <li *ngIf="describeTestRepeats(testResult)">{{describeTestRepeats(testResult)}}</li>
+            <li [class.hit]="!isMiss && !isTie" [class.miss]="isMiss || isTie"><strong>{{describeTestOutcome(testResult)}}</strong></li>
+            <li>{{text.getText().hitLocationFromRollLabel}}: {{hitLocationName}}</li>
+          </ul>
         </div>
       </ng-container>
 
@@ -150,7 +201,7 @@
 </div>
 <div mat-dialog-actions>
   <button mat-button mat-dialog-close>{{text.getText().cancelLabel}}</button>
-  <button mat-raised-button color="primary" (click)="saveAndCloseDialog()">
-    {{text.getText().saveLabel}}
+  <button mat-raised-button color="primary" [disabled]="isTie" (click)="saveAndCloseDialog()">
+    {{isMiss ? text.getText().missCloseLabel : text.getText().saveLabel}}
   </button>
 </div>

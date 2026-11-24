@@ -3,6 +3,7 @@ import {Injectable} from '@angular/core'
 import {HttpClient} from "@angular/common/http"
 import {ReceivedDamage} from "../../model/receive-damage/receive-damage.model"
 import {AttackResult, AttackWeapon} from "../../model/receive-damage/attack-result.model"
+import {AttackTestRequest, AttackTestResult, DefenderOption} from "../../model/receive-damage/attack-test.model"
 import {AddConditions} from "../../model/condition/add-conditions.model"
 import {SkirmishGroup} from "../../model/skirmish/skirmish-group.model";
 import {Subject, firstValueFrom} from "rxjs";
@@ -29,6 +30,14 @@ export class SkirmishService {
   previewDamage(receivedDamage: ReceivedDamage) {
     return firstValueFrom(this.http.post<AttackResult>(`${environment.apiUrl}/receiveDamage`, receivedDamage,
       {params: {preview: true}}))
+  }
+
+  resolveAttackTest(request: AttackTestRequest) {
+    return firstValueFrom(this.http.post<AttackTestResult>(`${environment.apiUrl}/attackTest`, request))
+  }
+
+  getDefenderOptions(skirmishCharacterId: number) {
+    return firstValueFrom(this.http.get<DefenderOption[]>(`${environment.apiUrl}/defenderOptions/${skirmishCharacterId}`))
   }
 
   getAttackWeapons(skirmishCharacterId: number) {
