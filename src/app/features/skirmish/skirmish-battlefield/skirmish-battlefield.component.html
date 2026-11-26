@@ -1,5 +1,8 @@
 <br>
-<div class="battlefield" #battlefield (click)="onMapClick()" (contextmenu)="$event.preventDefault()">
+<div class="battlefield" #battlefield
+     (mousedown)="onMapMouseDown($event)"
+     (click)="onMapClick($event)"
+     (contextmenu)="$event.preventDefault()">
   <button type="button" class="labels-toggle" [class.active]="showLabels"
           (mousedown)="$event.stopPropagation()" (click)="toggleLabels()">
     {{ text.getText().labelsLabel }}
@@ -18,8 +21,8 @@
        class="token-holder"
        [ngClass]="{
        'dead-character': token.isDead,
-       'dragging': draggedToken === token,
-       'clicked': selectedToken === token,
+       'dragging': draggedTokens.includes(token),
+       'clicked': selectedTokens.includes(token),
        'active-turn': isActiveTurn(token),
        'label-shown': showLabels && getLabelPlacement(token) !== null
        }"
@@ -53,4 +56,10 @@
     />
   </svg>
 
+  <div *ngIf="selectionRect" class="selection-rect"
+       [style.left.px]="selectionRect.x"
+       [style.top.px]="selectionRect.y"
+       [style.width.px]="selectionRect.w"
+       [style.height.px]="selectionRect.h">
+  </div>
 </div>

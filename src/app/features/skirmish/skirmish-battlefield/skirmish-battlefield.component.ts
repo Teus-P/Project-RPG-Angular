@@ -6,10 +6,14 @@ import {SkirmishCharacter} from "../../../core/model/skirmish/skirmish-character
 import {TextResourceService} from "../../../core/services/text-resource-service/text-resource.service";
 import {MatDialog} from "@angular/material/dialog";
 import {MatMenuModule, MatMenuTrigger} from "@angular/material/menu";
-import {ReceiveDamageDialog} from "../skirmish-character-details/skirmish-character-buttons/dialog-window/receive-damage-dialog/receive-damage-dialog.component";
+import {
+  ReceiveDamageDialog
+} from "../skirmish-character-details/skirmish-character-buttons/dialog-window/receive-damage-dialog/receive-damage-dialog.component";
 import {ReceivedDamage} from "../../../core/model/receive-damage/receive-damage.model";
 import {DamageReportService} from "../damage-report.service";
 import {RoundService} from "../../../core/services/round-service/round.service";
+
+const TOKEN_SIZE = 50;
 
 interface Token {
   name: string;
@@ -55,15 +59,18 @@ export class SkirmishBattlefieldComponent implements OnInit {
   /** The character whose turn it is; its token gets a steady ring, separate from the pulsing selection glow. */
   activeCharacterId: number | null = null;
 
-  draggedToken: any = null;
-  selectedToken: Token | null = null;
+  draggedTokens: Token[] = [];
+  selectedTokens: Token[] = [];
+  selectionRect: Rect | null = null;
   menuTarget: Token | null = null;
   menuPosition = {x: 0, y: 0};
+  private dragOrigins = new Map<Token, { x: number, y: number }>();
+  private selectionOrigin: { x: number, y: number } | null = null;
+  private justSelected = false;
+  private additiveSelection = false;
   private dragStartX = 0;
   private dragStartY = 0;
   private dragMoved = false;
-  offsetX = 0;
-  offsetY = 0;
 
   @ViewChild('battlefield', {static: true}) battlefield!: ElementRef<HTMLDivElement>;
   @ViewChild(MatMenuTrigger) menuTrigger!: MatMenuTrigger;
@@ -110,6 +117,7 @@ export class SkirmishBattlefieldComponent implements OnInit {
         }
 
         this.tokens = this.tokens.filter(token => charactersNames.has(token.name))
+        this.selectedTokens = this.selectedTokens.filter(token => this.tokens.includes(token));
         localStorage.setItem('battleMapTokens', JSON.stringify(this.tokens))
       }
     )
@@ -153,66 +161,130 @@ export class SkirmishBattlefieldComponent implements OnInit {
 
   @HostListener('document:mousemove', ['$event'])
   onDrag(event: MouseEvent) {
-    if (this.draggedToken) {
-      if (Math.hypot(event.clientX - this.dragStartX, event.clientY - this.dragStartY) > 4) {
-        this.dragMoved = true;
+    if (event.buttons === 0) {
+      if (this.selectionOrigin || this.draggedTokens.length > 0) {
+        this.onDrop()
       }
-      const containerRect = this.battlefield.nativeElement.getBoundingClientRect();
-
-      let newX = event.clientX - containerRect.left - this.offsetX;
-      let newY = event.clientY - containerRect.top - this.offsetY;
-
-      const maxX = containerRect.width - 40;
-      const maxY = containerRect.height - 40;
-
-      newX = Math.max(0, Math.min(newX, maxX));
-      newY = Math.max(0, Math.min(newY, maxY));
-
-      this.draggedToken.x = newX;
-      this.draggedToken.y = newY;
+      return;
     }
+    if (this.selectionOrigin) {
+      this.updateSelectionRect(event);
+      return;
+    }
+    if (this.draggedTokens.length === 0) {
+      return;
+    }
+    let deltaX = event.clientX - this.dragStartX;
+    let deltaY = event.clientY - this.dragStartY;
+    if (Math.hypot(deltaX, deltaY) > 4) {
+      this.dragMoved = true;
+    }
+    const containerRect = this.battlefield.nativeElement.getBoundingClientRect();
+    const origins = [...this.dragOrigins.values()];
+    const minX = Math.min(...origins.map(origin => origin.x));
+    const maxX = Math.max(...origins.map(origin => origin.x));
+    const minY = Math.min(...origins.map(origin => origin.y));
+    const maxY = Math.max(...origins.map(origin => origin.y));
+
+    deltaX = Math.max(-minX, Math.min(deltaX, containerRect.width - TOKEN_SIZE - maxX));
+    deltaY = Math.max(-minY, Math.min(deltaY, containerRect.height - TOKEN_SIZE - maxY));
+
+    this.dragOrigins.forEach((origin, token) => {
+      token.x = origin.x + deltaX;
+      token.y = origin.y + deltaY;
+    })
   }
 
   @HostListener('document:mouseup')
   onDrop() {
-    localStorage.setItem('battleMapTokens', JSON.stringify(this.tokens))
-    this.draggedToken = null;
+    if (this.selectionRect) {
+      this.finishSelection(this.selectionRect);
+    }
+    this.selectionOrigin = null;
+    this.selectionRect = null;
+    localStorage.setItem('battleMapTokens', JSON.stringify(this.tokens));
+    this.draggedTokens = [];
+    this.dragOrigins.clear();
   }
 
-  onDragStart(event: MouseEvent, token: any) {
+  onDragStart(event: MouseEvent, token: Token) {
     if (event.button !== 0) {
       return;
     }
-    this.draggedToken = token;
+    this.draggedTokens = this.selectedTokens.includes(token) ? [...this.selectedTokens] : [token];
+    this.dragOrigins = new Map(this.draggedTokens.map(dragged => [dragged, {x: dragged.x, y: dragged.y}]));
     this.dragMoved = false;
     this.dragStartX = event.clientX;
     this.dragStartY = event.clientY;
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    this.offsetX = event.clientX - rect.left;
-    this.offsetY = event.clientY - rect.top;
+  }
+
+  onMapMouseDown(event: MouseEvent) {
+    if (event.button !== 0 || event.target !== event.currentTarget) {
+      return;
+    }
+    const rect = this.battlefield.nativeElement.getBoundingClientRect();
+    this.selectionOrigin = {x: event.clientX - rect.left, y: event.clientY - rect.top};
+    this.dragStartX = event.clientX;
+    this.dragStartY = event.clientY;
+    this.justSelected = false;
+    this.additiveSelection = event.shiftKey;
+  }
+
+  private updateSelectionRect(event: MouseEvent) {
+    if (!this.selectionRect && Math.hypot(event.clientX - this.dragStartX, event.clientY - this.dragStartY) <= 4) {
+      return;
+    }
+    const rect = this.battlefield.nativeElement.getBoundingClientRect();
+    const x = Math.max(0, Math.min(event.clientX - rect.left, rect.width));
+    const y = Math.max(0, Math.min(event.clientY - rect.top, rect.height));
+    this.selectionRect = {
+      x: Math.min(this.selectionOrigin!.x, x),
+      y: Math.min(this.selectionOrigin!.y, y),
+      w: Math.abs(x - this.selectionOrigin!.x),
+      h: Math.abs(y - this.selectionOrigin!.y)
+    }
+  }
+
+  private finishSelection(area: Rect) {
+    const inside = this.tokens.filter(token => this.overlaps(area, {x: token.x, y: token.y, w: TOKEN_SIZE, h: TOKEN_SIZE}))
+    this.selectedTokens = this.additiveSelection ? [...new Set([...this.selectedTokens, ...inside])]: inside;
+    this.justSelected = true;
   }
 
   onTokenClick(event: MouseEvent, clickedToken: Token) {
     event.stopPropagation();
-    if (this.dragMoved || clickedToken.isDead) {
+    if (this.dragMoved) {
       return;
     }
-    this.selectedToken = this.selectedToken === clickedToken ? null : clickedToken;
+    if (event.shiftKey) {
+      this.selectedTokens = this.selectedTokens.includes(clickedToken)
+        ? this.selectedTokens.filter(token => token !== clickedToken)
+        : [...this.selectedTokens, clickedToken];
+      return;
+    }
+    this.selectedTokens = this.selectedToken === clickedToken ? [] : [clickedToken];
   }
 
-  onMapClick() {
-    this.selectedToken = null;
+  onMapClick(event: MouseEvent) {
+    if (this.justSelected) {
+      this.justSelected = false;
+      return;
+    }
+    if (event.shiftKey) {
+      return;
+    }
+    this.selectedTokens = [];
   }
 
   @HostListener('document:keydown.escape')
   onEscape() {
-    this.selectedToken = null;
+    this.selectedTokens = [];
   }
 
   onTokenContextMenu(event: MouseEvent, target: Token) {
     event.preventDefault();
     event.stopPropagation();
-    if (this.selectedToken === null || this.selectedToken === target || target.isDead) {
+    if (this.selectedToken === null || this.selectedToken === target || this.selectedToken.isDead || target.isDead) {
       return;
     }
     this.menuTarget = target;
@@ -343,5 +415,9 @@ export class SkirmishBattlefieldComponent implements OnInit {
     }
 
     return 0;
+  }
+
+  get selectedToken(): Token | null {
+    return this.selectedTokens.length === 1 ? this.selectedTokens[0] : null;
   }
 }
