@@ -74,11 +74,11 @@
 
           </div>
 
-          <div fxFlex="100" *ngIf="skirmishCharacter.isDead">
+          <div *ngIf="skirmishCharacter.isDead">
             <h6 class="list-group-item-heading">{{ text.getText().deadLabel }}</h6>
           </div>
 
-          <div fxLayout="row" *ngIf="!skirmishCharacter.isDead">
+          <div fxLayout="row" *ngIf="!skirmishCharacter.isDead && advantageModeService.mode() === 'CHARACTER'" >
             <div fxFlex="50">
               <h6 class="list-group-item-heading">{{ text.getText().advantageLabel }}</h6>
               <p class="list-group-item-text">{{ skirmishCharacter.advantage }}</p>

@@ -1,14 +1,23 @@
-<div fxLayout="row">
-  <h4>{{text.getText().groupAdvantageLabel}}</h4>
+<div class="advantage-mode-switch">
+  <mat-button-toggle-group [value]="advantageModeService.mode()"
+                           (change)="advantageModeService.change($event.value)">
+    <mat-button-toggle value="CHARACTER">{{ text.getText().advantageModeCharacterLabel }}</mat-button-toggle>
+    <mat-button-toggle value="GROUP">{{ text.getText().advantageModeGroupLabel }}</mat-button-toggle>
+  </mat-button-toggle-group>
 </div>
 
-<div fxLayout="row" style="width: 80%">
+<div fxLayout="row" *ngIf="advantageModeService.mode() === 'GROUP'">
+  <h4>{{ text.getText().groupAdvantageLabel }}</h4>
+</div>
+
+<div fxLayout="row" style="width: 80%" *ngIf="advantageModeService.mode() === 'GROUP'">
   <table mat-table [dataSource]="skirmishGroups" class="mat-elevation-z8 advantage-groups-table">
     <ng-container matColumnDef="color">
       <th mat-header-cell *matHeaderCellDef>Color</th>
       <td mat-cell *matCellDef="let element">
-        <div [ngStyle]="{'background-color': 'rgb(' + element.colorR + ',' + element.colorG + ',' + element.colorB + ')'}"
-             class="group-color" style="width: 20px; height: 20px; border: 1px solid var(--rpg-line-strong);">
+        <div
+          [ngStyle]="{'background-color': 'rgb(' + element.colorR + ',' + element.colorG + ',' + element.colorB + ')'}"
+          class="group-color" style="width: 20px; height: 20px; border: 1px solid var(--rpg-line-strong);">
         </div>
       </td>
     </ng-container>
@@ -26,13 +35,15 @@
     <ng-container matColumnDef="buttons">
       <th mat-header-cell>Buttons</th>
       <td mat-cell *matCellDef="let element">
-        <button mat-mini-fab color="basic" type="button" (click)="addGroupAdvantage(element.id)">
-          +
-        </button>
-        <button mat-mini-fab color="basic" type="button" style="margin-left: 10px"
-                (click)="removeGroupAdvantage(element.id)">
-          −
-        </button>
+        <div class="group-advantage-buttons">
+          <button mat-mini-fab color="basic" type="button" (click)="addGroupAdvantage(element.id)">
+            +
+          </button>
+          <button mat-mini-fab color="basic" type="button" (click)="removeGroupAdvantage(element.id)">
+            −
+          </button>
+        </div>
+      </td>
     </ng-container>
 
     <tr mat-row *matRowDef="let row; columns: ['color', 'name','advantage', 'buttons'];"></tr>

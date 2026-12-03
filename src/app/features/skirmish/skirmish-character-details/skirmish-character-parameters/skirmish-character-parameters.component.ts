@@ -1,4 +1,4 @@
-import {Component, Input} from '@angular/core';
+import {Component, inject, Input} from '@angular/core';
 import {TextResourceService} from "../../../../core/services/text-resource-service/text-resource.service";
 import {SkirmishCharacter} from "../../../../core/model/skirmish/skirmish-character.model";
 import {
@@ -6,6 +6,7 @@ import {
 } from "../../../../core/services/skirmish-character-service/skirmish-character.service";
 import {SkirmishService} from "../../../../core/services/skirmish-service/skirmish.service";
 import {MatBottomSheet} from "@angular/material/bottom-sheet";
+import {AdvantageModeService} from "../../../../core/services/advantage-mode-service/advantage-mode.service";
 
 @Component({
   selector: 'app-skirmish-character-parameters',
@@ -16,11 +17,19 @@ import {MatBottomSheet} from "@angular/material/bottom-sheet";
 export class SkirmishCharacterParametersComponent {
   text = TextResourceService
   @Input() skirmishCharacter!: SkirmishCharacter
-  temporaryParametersColumns: string[] = ['isAlive', 'currentWounds', 'initiative', 'advantage']
+  private readonly allParametersColumns = ['isAlive', 'currentWounds', 'initiative', 'advantage']
+
+  readonly advantageModeService = inject(AdvantageModeService);
 
   constructor(public skirmishCharacterService: SkirmishCharacterService,
               public skirmishService: SkirmishService,
               protected bottomSheet: MatBottomSheet) {
+  }
+
+  get temporaryParametersColumns(): string[] {
+    return this.advantageModeService.mode() === 'CHARACTER'
+      ? this.allParametersColumns
+      : this.allParametersColumns.filter(column => column != 'advantage')
   }
 
   async addWoundPoint() {

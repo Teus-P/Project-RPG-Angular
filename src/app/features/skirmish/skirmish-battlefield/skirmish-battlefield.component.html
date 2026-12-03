@@ -45,11 +45,11 @@
 
   <svg *ngFor="let token of tokens" class="engaged">
     <line
-      *ngIf="token.meleeTargetName"
+      *ngIf="getTargetToken(token) as target"
       [attr.x1]="token.x + 25 + getEngagedLineOffset(token, true)"
       [attr.y1]="token.y + 25 + getEngagedLineOffset(token, false)"
-      [attr.x2]="getTargetToken(token)!.x + 25 + getEngagedLineOffset(token, true)"
-      [attr.y2]="getTargetToken(token)!.y + 25 + getEngagedLineOffset(token, false)"
+      [attr.x2]="target!.x + 25 + getEngagedLineOffset(token, true)"
+      [attr.y2]="target!.y + 25 + getEngagedLineOffset(token, false)"
       [attr.stroke]="'rgb(' + token.colorR + ',' + token.colorG + ',' + token.colorB + ')'"
       stroke-width="2"
       stroke-dasharray="4"

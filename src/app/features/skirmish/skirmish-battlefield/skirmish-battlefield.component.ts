@@ -88,17 +88,14 @@ export class SkirmishBattlefieldComponent implements OnInit {
       (activeCharacterId: number | null) => this.activeCharacterId = activeCharacterId
     )
 
-    if (this.tokens.length == 0) {
-      const storedTokensString = localStorage.getItem('battleMapTokens');
-      this.tokens = storedTokensString ? JSON.parse(storedTokensString) : []
-      const skirmishCharacters = this.skirmishCharacterService.getSkirmishCharacters()
-      if (this.tokens.length == 0) {
-        skirmishCharacters.forEach(skirmishCharacter => {
-          this.skirmishCharactersToTokens(skirmishCharacter)
-        })
-      }
-      this.assignSkirmishCharacterIds(skirmishCharacters)
-    }
+    const storedTokensString = localStorage.getItem('battleMapTokens');
+    this.tokens = storedTokensString ? JSON.parse(storedTokensString) : [];
+    const skirmishCharacters = this.skirmishCharacterService.getSkirmishCharacters();
+    skirmishCharacters.forEach(skirmishCharacter => {
+      this.skirmishCharactersToTokens(skirmishCharacter)
+    });
+    this.assignSkirmishCharacterIds(skirmishCharacters);
+    this.dropStaleEngagements();
 
     this.skirmishCharacterService.skirmishCharactersChanged.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
       (skirmishCharacters: SkirmishCharacter[]) => {
@@ -117,6 +114,7 @@ export class SkirmishBattlefieldComponent implements OnInit {
         }
 
         this.tokens = this.tokens.filter(token => charactersNames.has(token.name))
+        this.dropStaleEngagements()
         this.selectedTokens = this.selectedTokens.filter(token => this.tokens.includes(token));
         localStorage.setItem('battleMapTokens', JSON.stringify(this.tokens))
       }
@@ -396,6 +394,14 @@ export class SkirmishBattlefieldComponent implements OnInit {
 
   private overlaps(a: Rect, b: Rect): boolean {
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  private dropStaleEngagements() {
+    this.tokens.forEach(token => {
+      if (token.meleeTargetName && !this.getTargetToken(token)) {
+        token.meleeTargetName = ''
+      }
+    })
   }
 
   getTargetToken(token: Token): Token | undefined {

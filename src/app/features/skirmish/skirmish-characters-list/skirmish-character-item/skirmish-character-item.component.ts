@@ -1,6 +1,7 @@
-import {Component, ElementRef, Input, OnChanges, OnInit, SimpleChanges} from '@angular/core';
+import {Component, ElementRef, inject, Input, OnChanges, OnInit, SimpleChanges} from '@angular/core';
 import {SkirmishCharacter} from "../../../../core/model/skirmish/skirmish-character.model";
 import {TextResourceService} from "../../../../core/services/text-resource-service/text-resource.service";
+import {AdvantageModeService} from "../../../../core/services/advantage-mode-service/advantage-mode.service";
 
 @Component({
     selector: 'app-skirmish-character-item',
@@ -15,6 +16,8 @@ export class SkirmishCharacterItemComponent implements OnInit, OnChanges {
   @Input() isActive = false;
   /** This character has already played in the current round. */
   @Input() isDone = false;
+
+  readonly advantageModeService = inject(AdvantageModeService);
 
   text = TextResourceService;
 

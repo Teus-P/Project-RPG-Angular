@@ -11,6 +11,7 @@ import {CharacterService} from './core/services/character-service/character.serv
 import {SkirmishCharacterService} from './core/services/skirmish-character-service/skirmish-character.service'
 import {SkirmishService} from './core/services/skirmish-service/skirmish.service'
 import {RoundService} from './core/services/round-service/round.service'
+import {AdvantageModeService} from './core/services/advantage-mode-service/advantage-mode.service'
 import {WeaponTypeListComponent} from './features/list-of-elements/weapon-list/weapon-type-list/weapon-type-list.component'
 import {ArmorGroupItemList} from './features/list-of-elements/armor-list/armor-group-item-list/armor-group-item-list.component'
 import {CharacterListComponent} from './features/character/character-list/character-list.component'
@@ -76,6 +77,7 @@ describe('Components subscribing to service subjects', () => {
         {provide: SkirmishCharacterService, useValue: {skirmishCharactersChanged, getSkirmishCharacters: () => []}},
         {provide: SkirmishService, useValue: {skirmishGroupsChanged, skirmishGroupsList: []}},
         {provide: RoundService, useValue: {roundNumber: 1}},
+        {provide: AdvantageModeService, useValue: {mode: () => 'CHARACTER', change: () => Promise.resolve()}},
         {provide: Router, useValue: {}},
         {provide: MatDialog, useValue: {}}
       ]

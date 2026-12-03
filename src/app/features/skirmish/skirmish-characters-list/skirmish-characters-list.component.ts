@@ -13,6 +13,7 @@ import {SkirmishService} from "../../../core/services/skirmish-service/skirmish.
 import {SkirmishGroup} from "../../../core/model/skirmish/skirmish-group.model";
 import {isNextCharacterShortcut} from "../../../shared/utils/turn-shortcut";
 import {firstAliveId, nextAliveId, previousAliveId, turnPosition, TurnPosition} from "../../../shared/utils/turn-order";
+import {AdvantageModeService} from "../../../core/services/advantage-mode-service/advantage-mode.service";
 
 @Component({
   selector: 'app-skirmish-characters-list',
@@ -27,6 +28,8 @@ export class SkirmishCharactersListComponent implements OnInit {
   skirmishGroups: SkirmishGroup[] = [];
 
   text = TextResourceService;
+
+  readonly advantageModeService = inject(AdvantageModeService);
 
   @ViewChild(MatTable) table!: MatTable<String>;
 
